@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}FitStreak{% endblock %}
+
+{% block body %}
+    {% set days = ['PON', 'WT', 'ŚR', 'CZW', 'PT', 'S', 'N'] %}
+    {% set today = "now"|date("N") %}
+
+    <section class="week-list">
+        {% for day in days %}
+            <div class="day-row {{ loop.index == today ? 'active' : '' }}">
+                <div class="day-label">{{ day }}</div>
+
+                <div class="day-col day-kcal">
+                    <span class="col-title">Kcal</span>
+                    <div class="col-content"></div>
+                </div>
+
+                <div class="day-col day-measurement">
+                    <span class="col-title">Pomiar</span>
+                    <div class="col-content"></div>
+                </div>
+
+                <div class="day-icon-box">
+                    <img src="{{ asset('images/logo-fitstreak.jpg') }}" alt="FitStreak" class="day-logo">
+                </div>
+            </div>
+        {% endfor %}
+    </section>
+
+    <section class="features">
+        <div class="card">
+            <h3>Posiłki i makro</h3>
+            <p>Zapisuj kalorie, białko, tłuszcze i węglowodany w wybranym dniu.</p>
+        </div>
+        <div class="card">
+            <h3>Treningi i pomiary</h3>
+            <p>Śledź wyniki ćwiczeń i zmianę wartości w czasie na wykresach.</p>
+        </div>
+        <div class="card">
+            <h3>Streak dni</h3>
+            <p>Pilnuj ciągłości aktywności dzień po dniu, żeby nie wyzerować licznika.</p>
+        </div>
+    </section>
+{% endblock %}

@@ -1,0 +1,206 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #07131e 0%, #0d2833 55%, #123c33 100%);
+    background-attachment: fixed;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    font-family: "Poppins", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #F8FAFC;
+}
+main, nav, footer {
+    width: 100%;
+    padding: 1.25rem;
+    background-color: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+@media (min-width: 1024px) {
+    main, nav, footer {
+        width: 1024px;
+        margin: 0 auto;
+    }
+    nav {
+        margin-top: 1.5rem;
+        border-radius: 14px 14px 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    footer {
+        margin-bottom: 1.5rem;
+        border-radius: 0 0 14px 14px;
+    }
+}
+nav {
+    border-bottom: 3px solid #ff5a1f;
+}
+nav .brand-bar {
+    display: flex;
+    justify-content: center;
+    padding: 0.4rem 0 0.9rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+nav .brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    user-select: none;
+}
+nav .brand-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    object-fit: cover;
+    display: block;
+    box-shadow: 0 0 16px rgba(255, 90, 31, 0.45);
+}
+nav .brand-name {
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #F8FAFC;
+}
+nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.75rem 0 0 0;
+}
+nav ul li {
+    display: inline-block;
+    margin-right: 1.25rem;
+}
+nav ul li a {
+    display: inline-block;
+    text-decoration: none;
+    text-transform: uppercase;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #F8FAFC;
+    padding: 0.25rem 0;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+nav ul li a:hover {
+    color: #ff7a29;
+    border-bottom-color: #ff5a1f;
+}
+main {
+    flex-grow: 1;
+}
+.week-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1.5rem;
+}
+.day-row {
+    display: flex;
+    align-items: stretch;
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-left: 4px solid #334155;
+    border-radius: 8px;
+    min-height: 68px;
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+}
+.day-row.active {
+    border-left-color: #ff5a1f;
+}
+.day-label {
+    width: 64px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #F8FAFC;
+    background-color: rgba(15, 23, 42, 0.45);
+    border-right: 1px solid #334155;
+}
+.day-col {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+}
+.day-kcal {
+    border-right: 2px solid #475569;
+}
+.col-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94A3B8;
+    text-align: center;
+}
+.col-content {
+    flex: 1;
+    margin-top: 0.25rem;
+    font-size: 0.9rem;
+    color: #F8FAFC;
+}
+.day-icon-box {
+    width: 60px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    border-left: 1px solid #334155;
+    user-select: none;
+}
+.day-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    object-fit: cover;
+    display: block;
+}
+.features {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+@media (min-width: 768px) {
+    .features {
+        flex-direction: row;
+    }
+}
+.card {
+    flex: 1;
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-top: 4px solid #ff5a1f;
+    border-radius: 8px;
+    padding: 1.2rem;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.card h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+    color: #F8FAFC;
+}
+.card p {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #94A3B8;
+}
+footer {
+    color: #94A3B8;
+    border-top: 1px solid #334155;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.9rem;
+    text-align: center;
+}
