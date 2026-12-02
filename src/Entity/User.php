@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Repository\UserRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -36,6 +38,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     #[ORM\Column]
     private ?string $password = null;
+
+    /**
+     * @var Collection<int, Variable>
+     */
+    #[ORM\OneToMany(targetEntity: Variable::class, mappedBy: 'user', orphanRemoval: true)]
+    private Collection $variables;
+
+    public function __construct()
+    {
+        $this->variables = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -110,5 +123,35 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $data["\0" . self::class . "\0password"] = hash('crc32c', $this->password);
         
         return $data;
+    }
+
+    /**
+     * @return Collection<int, Variable>
+     */
+    public function getVariables(): Collection
+    {
+        return $this->variables;
+    }
+
+    public function addVariable(Variable $variable): static
+    {
+        if (!$this->variables->contains($variable)) {
+            $this->variables->add($variable);
+            $variable->setUser($this);
+        }
+
+        return $this;
+    }
+
+    public function removeVariable(Variable $variable): static
+    {
+        if ($this->variables->removeElement($variable)) {
+            // set the owning side to null (unless already changed)
+            if ($variable->getUser() === $this) {
+                $variable->setUser(null);
+            }
+        }
+
+        return $this;
     }
 }
