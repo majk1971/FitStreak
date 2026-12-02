@@ -29,7 +29,47 @@
 </main>
 
 <footer>
-    &copy; {{ "now"|date("Y") }} FitStreak
+    <span>&copy; {{ "now"|date("Y") }} FitStreak</span>
+
+    <a class="privacy-link" href="{{ path('app_privacy') }}">
+        Polityka prywatności
+    </a>
 </footer>
+
+{% if app.request.cookies.get('fitstreak_cookies') not in ['accepted', 'necessary'] %}
+    <div class="cookie-banner">
+        <div class="cookie-content">
+            <strong>Pliki cookies</strong>
+
+            <p>
+                Używamy plików cookies do prawidłowego działania
+                aplikacji i zapamiętania Twoich ustawień.
+
+                <a href="{{ path('app_privacy') }}">
+                    Dowiedz się więcej
+                </a>.
+            </p>
+        </div>
+
+        <form action="{{ path('app_cookies') }}" method="post">
+            <input type="hidden" name="_token"
+                   value="{{ csrf_token('submit') }}">
+
+            <input type="hidden" name="return_route"
+                   value="{{ app.request.attributes.get('_route') }}">
+
+            <button class="cookie-button" type="submit"
+                    name="choice" value="accepted">
+                Akceptuję
+            </button>
+
+            <button class="cookie-button cookie-secondary"
+                    type="submit" name="choice" value="necessary">
+                Tylko niezbędne
+            </button>
+        </form>
+    </div>
+{% endif %}
+
 </body>
 </html>

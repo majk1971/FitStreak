@@ -1,0 +1,58 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Polityka prywatności - FitStreak{% endblock %}
+
+{% block body %}
+    <section class="privacy-policy">
+        <h1>Polityka prywatności</h1>
+
+        <h2>1. Informacje ogólne</h2>
+        <p>
+            FitStreak to aplikacja umożliwiająca monitorowanie
+            aktywności fizycznej, spożywanych posiłków,
+            pomiarów oraz postępów użytkownika.
+        </p>
+
+        <h2>2. Dane użytkownika</h2>
+        <p>
+            Dane wprowadzane przez użytkownika mają służyć
+            realizacji funkcjonalności aplikacji oraz
+            monitorowaniu indywidualnych postępów.
+            Aplikacja jest obecnie w fazie rozwoju.
+        </p>
+
+        <h2>3. Pliki cookies</h2>
+        <p>
+            Aplikacja wykorzystuje plik cookie fitstreak_cookies
+            w celu zapamiętania decyzji użytkownika przez 180 dni.
+            Pliki cookies mogą być również wykorzystywane
+            do obsługi sesji i bezpieczeństwa aplikacji.
+        </p>
+
+        <p>
+            Użytkownik może zmienić swoją decyzję w dowolnym
+            momencie. Obecnie nie przewidujemy opcjonalnych
+            plików cookies reklamowych ani analitycznych.
+        </p>
+
+        <form action="{{ path('app_cookies') }}" method="post">
+            <input type="hidden" name="_token"
+                   value="{{ csrf_token('submit') }}">
+
+            <input type="hidden" name="return_route"
+                   value="app_privacy">
+
+            <button class="cookie-button" type="submit"
+                    name="choice" value="reset">
+                Zmień ustawienia cookies
+            </button>
+        </form>
+
+        <h2>4. Usługi zewnętrzne</h2>
+        <p>
+            Aplikacja korzysta z czcionek Google Fonts.
+            Pobieranie czcionek może wiązać się z przekazaniem
+            adresu IP dostawcy tej usługi.
+        </p>
+    </section>
+{% endblock %}

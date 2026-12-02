@@ -204,3 +204,100 @@ footer {
     font-size: 0.9rem;
     text-align: center;
 }
+
+footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.privacy-link {
+    color: #94A3B8;
+    text-decoration: none;
+}
+
+.privacy-link:hover {
+    color: #ff7a29;
+}
+
+.privacy-policy h2 {
+    color: #ff7a29;
+    font-size: 1.2rem;
+    margin-top: 1.5rem;
+}
+
+.privacy-policy p {
+    color: #CBD5E1;
+}
+
+.cookie-banner {
+    position: fixed;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 2rem);
+    max-width: 990px;
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-top: 4px solid #ff5a1f;
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
+.cookie-content {
+    flex: 1 1 300px;
+}
+
+.cookie-content strong {
+    font-size: 1.1rem;
+}
+
+.cookie-content p {
+    margin: 0.5rem 0 0;
+    color: #CBD5E1;
+    font-size: 0.9rem;
+}
+
+.cookie-content a {
+    color: #ff7a29;
+}
+
+.cookie-banner form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.cookie-button {
+    padding: 0.65rem 1rem;
+    background-color: #ff5a1f;
+    color: #07131e;
+    border: 1px solid #ff5a1f;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cookie-button:hover {
+    background-color: #ff7a29;
+}
+
+.cookie-secondary {
+    background-color: transparent;
+    border-color: #94A3B8;
+    color: #F8FAFC;
+}
+
+.cookie-secondary:hover {
+    background-color: #334155;
+}
