@@ -3,43 +3,479 @@
 {% block title %}FitStreak{% endblock %}
 
 {% block body %}
-    {% set days = ['PON', 'WT', 'ŚR', 'CZW', 'PT', 'S', 'N'] %}
-    {% set today = "now"|date("N") %}
+    {% set todayDate = "now"|date("Y-m-d") %}
 
-    <section class="week-list">
-        {% for day in days %}
-            <div class="day-row {{ loop.index == today ? 'active' : '' }}">
-                <div class="day-label">{{ day }}</div>
-
+    <div class="week-list" data-csrf="{{ csrf_token('quick_entry') }}" data-url="{{ path('app_home_quick_entry') }}">
+        {% for day in weekDays %}
+            <div class="day-row {{ day.date == todayDate ? 'active' : '' }}" data-date="{{ day.date }}">
+                <div class="day-label">
+                    <span class="day-name">{{ day.label }}</span>
+                    <span class="day-date">{{ day.displayDate }}</span>
+                </div>
                 <div class="day-col day-kcal">
-                    <span class="col-title">Kcal</span>
-                    <div class="col-content"></div>
+                    <span class="col-title">Posiłki / Aktywność</span>
+                    <div class="col-content entries-container" data-category="meal">
+                        {% for meal in day.meals %}
+                            <div class="entry-chip entry-kcal"
+                                 data-id="{{ meal.id }}"
+                                 data-category="meal"
+                                 data-title="{{ meal.title }}"
+                                 data-kcal="{{ meal.kcal }}"
+                                 data-protein="{{ meal.protein }}"
+                                 data-carbs="{{ meal.carbs }}"
+                                 data-fat="{{ meal.fat }}"
+                                 onclick="toggleChipActions(this, event)">
+                                <div class="chip-view">
+                                    <strong>{{ meal.title }}</strong> &bull; {{ meal.kcal }} {{ meal.unit }}
+                                    {% if meal.isMeal and meal.macros and meal.macros != 'kcal' %}
+                                        <span class="chip-macros">({{ meal.macros }})</span>
+                                    {% endif %}
+                                </div>
+                                <div class="chip-side-actions" hidden onclick="event.stopPropagation()">
+                                    <button type="button" class="chip-act-btn chip-act-del" title="Usuń" onclick="deleteChipInline(this)">&#10005;</button>
+                                    <button type="button" class="chip-act-btn chip-act-edit" title="Edytuj" onclick="startChipInlineEdit(this)">&#9998;</button>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
                 </div>
 
-                <div class="day-col day-measurement">
+                <div class="day-col day-measure">
                     <span class="col-title">Pomiar</span>
-                    <div class="col-content"></div>
+                    <div class="col-content entries-container" data-category="weight">
+                        {% for w in day.weights %}
+                            <div class="entry-chip entry-measure"
+                                 data-id="{{ w.id }}"
+                                 data-category="weight"
+                                 data-weight="{{ w.value }}"
+                                 data-waist="{{ w.waist }}"
+                                 data-thigh="{{ w.thigh }}"
+                                 data-arm="{{ w.arm }}"
+                                 data-chest="{{ w.chest }}"
+                                 onclick="toggleChipActions(this, event)">
+                                <div class="chip-view">
+                                    <strong>{{ w.value }} kg</strong>
+                                    {% if w.details %}
+                                        <span class="chip-macros">({{ w.details }})</span>
+                                    {% endif %}
+                                </div>
+                                <div class="chip-side-actions" hidden onclick="event.stopPropagation()">
+                                    <button type="button" class="chip-act-btn chip-act-del" title="Usuń" onclick="deleteChipInline(this)">&#10005;</button>
+                                    <button type="button" class="chip-act-btn chip-act-edit" title="Edytuj" onclick="startChipInlineEdit(this)">&#9998;</button>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
                 </div>
 
                 <div class="day-icon-box">
-                    <img src="{{ asset('images/logo-fitstreak.jpg') }}" alt="FitStreak" class="day-logo">
+                    <button type="button"
+                            class="day-logo-btn"
+                            aria-expanded="false"
+                            title="Dodaj wpis dla {{ day.label }} ({{ day.date }})"
+                            onclick="toggleDayMenu(this, event)">
+                        <img src="{{ asset('images/logo-fitstreak.jpg') }}" alt="Menu {{ day.label }}" class="day-logo">
+                    </button>
+
+                    <div class="day-action-menu" hidden onclick="event.stopPropagation()">
+                        <form class="menu-step-form form-meal" onsubmit="submitInlineEntry(this, event)">
+                            <input type="hidden" name="type" value="meal">
+                            <input type="hidden" name="date" value="{{ day.date }}">
+
+                            <div class="inline-form-title">Dodaj posiłek</div>
+
+                            <input type="text" name="mealName" class="inline-input" placeholder="Nazwa posiłku (np. Pizza)" required>
+
+                            <div class="macro-grid">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="kcal" class="inline-input" placeholder="Kcal" required>
+                                <input type="number" step="any" inputmode="decimal" min="0" name="protein" class="inline-input" placeholder="Białko (g)">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="carbs" class="inline-input" placeholder="Węgle (g)">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="fat" class="inline-input" placeholder="Tłuszcze (g)">
+                            </div>
+
+                            <div class="inline-error" hidden></div>
+
+                            <div class="inline-form-actions">
+                                <button type="submit" class="inline-btn-save">Zapisz</button>
+                            </div>
+                        </form>
+
+                        <div class="day-menu-divider"></div>
+
+                        <form class="menu-step-form form-weight" onsubmit="submitInlineEntry(this, event)">
+                            <input type="hidden" name="type" value="weight">
+                            <input type="hidden" name="date" value="{{ day.date }}">
+
+                            <div class="inline-form-title">Dodaj pomiar</div>
+
+                            <input type="number" step="any" inputmode="decimal" min="1" name="weight" class="inline-input" placeholder="Waga w kg (np. 78.5)" required>
+
+                            <div class="macro-grid">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="waist" class="inline-input" placeholder="Talia (cm)">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="thigh" class="inline-input" placeholder="Udo (cm)">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="arm" class="inline-input" placeholder="Ramię (cm)">
+                                <input type="number" step="any" inputmode="decimal" min="0" name="chest" class="inline-input" placeholder="Klatka (cm)">
+                            </div>
+
+                            <div class="inline-error" hidden></div>
+
+                            <div class="inline-form-actions">
+                                <button type="submit" class="inline-btn-save">Zapisz</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         {% endfor %}
-    </section>
+    </div>
 
     <section class="features">
         <div class="card">
-            <h3>Posiłki i makro</h3>
-            <p>Zapisuj kalorie, białko, tłuszcze i węglowodany w wybranym dniu.</p>
+            <h3>Śledź swoje pomiary</h3>
+            <p>Zapisuj codzienną wagę, kalorie i kluczowe parametry w jednym miejscu.</p>
         </div>
         <div class="card">
-            <h3>Treningi i pomiary</h3>
-            <p>Śledź wyniki ćwiczeń i zmianę wartości w czasie na wykresach.</p>
+            <h3>Buduj codzienny streak</h3>
+            <p>Utrzymuj ciągłość wpisów i obserwuj swoją systematyczność tydzień po tygodniu.</p>
         </div>
         <div class="card">
-            <h3>Streak dni</h3>
-            <p>Pilnuj ciągłości aktywności dzień po dniu, żeby nie wyzerować licznika.</p>
+            <h3>Analizuj wykresy</h3>
+            <p>Sprawdzaj trendy na przejrzystych wykresach i wyciągaj wnioski z postępów.</p>
         </div>
     </section>
+
+    <script>
+        function closeAllDayMenus() {
+            document.querySelectorAll('.day-action-menu').forEach(menu => {
+                menu.hidden = true;
+                menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+                resetMenuForms(menu);
+            });
+        }
+
+        function closeAllChipActions() {
+            document.querySelectorAll('.entry-chip').forEach(chip => {
+                chip.classList.remove('chip-selected');
+                const actions = chip.querySelector('.chip-side-actions');
+                if (actions) actions.hidden = true;
+            });
+        }
+
+        function resetMenuForms(menu) {
+            menu.querySelectorAll('.menu-step-form').forEach(form => {
+                form.reset();
+                const errorBox = form.querySelector('.inline-error');
+                if (errorBox) {
+                    errorBox.hidden = true;
+                    errorBox.textContent = '';
+                }
+            });
+        }
+
+        function toggleDayMenu(button, event) {
+            event.stopPropagation();
+            const currentMenu = button.nextElementSibling;
+            const isOpen = !currentMenu.hidden;
+
+            closeAllDayMenus();
+            closeAllChipActions();
+
+            if (!isOpen) {
+                currentMenu.hidden = false;
+                button.setAttribute('aria-expanded', 'true');
+                const firstInput = currentMenu.querySelector('input[name="mealName"]');
+                if (firstInput) firstInput.focus();
+            }
+        }
+
+        function toggleChipActions(chip, event) {
+            event.stopPropagation();
+            if (chip.classList.contains('chip-editing')) {
+                return;
+            }
+
+            const actions = chip.querySelector('.chip-side-actions');
+            const isOpen = !actions.hidden;
+
+            closeAllDayMenus();
+            closeAllChipActions();
+
+            if (!isOpen) {
+                chip.classList.add('chip-selected');
+                actions.hidden = false;
+            }
+        }
+
+        function buildChipInnerHtml(data) {
+            if (data.category === 'meal') {
+                const macroHtml = (data.macros && data.macros !== 'kcal')
+                    ? ` <span class="chip-macros">(${data.macros})</span>`
+                    : '';
+                return `
+                    <div class="chip-view">
+                        <strong>${data.title}</strong> &bull; ${data.kcal} kcal${macroHtml}
+                    </div>
+                    <div class="chip-side-actions" hidden onclick="event.stopPropagation()">
+                        <button type="button" class="chip-act-btn chip-act-del" title="Usuń" onclick="deleteChipInline(this)">&#10005;</button>
+                        <button type="button" class="chip-act-btn chip-act-edit" title="Edytuj" onclick="startChipInlineEdit(this)">&#9998;</button>
+                    </div>
+                `;
+            }
+
+            const detailsHtml = data.details
+                ? ` <span class="chip-macros">(${data.details})</span>`
+                : '';
+
+            return `
+                <div class="chip-view">
+                    <strong>${data.value} kg</strong>${detailsHtml}
+                </div>
+                <div class="chip-side-actions" hidden onclick="event.stopPropagation()">
+                    <button type="button" class="chip-act-btn chip-act-del" title="Usuń" onclick="deleteChipInline(this)">&#10005;</button>
+                    <button type="button" class="chip-act-btn chip-act-edit" title="Edytuj" onclick="startChipInlineEdit(this)">&#9998;</button>
+                </div>
+            `;
+        }
+
+        function applyChipData(chip, data) {
+            chip.dataset.id = data.id;
+            chip.dataset.category = data.category;
+            chip.classList.remove('chip-editing', 'chip-selected');
+
+            if (data.category === 'meal') {
+                chip.className = 'entry-chip entry-kcal';
+                chip.dataset.title = data.title;
+                chip.dataset.kcal = data.kcal;
+                chip.dataset.protein = data.protein ?? '';
+                chip.dataset.carbs = data.carbs ?? '';
+                chip.dataset.fat = data.fat ?? '';
+            } else {
+                chip.className = 'entry-chip entry-measure';
+                chip.dataset.weight = data.value;
+                chip.dataset.waist = data.waist ?? '';
+                chip.dataset.thigh = data.thigh ?? '';
+                chip.dataset.arm = data.arm ?? '';
+                chip.dataset.chest = data.chest ?? '';
+            }
+
+            chip.innerHTML = buildChipInnerHtml(data);
+        }
+
+        async function submitInlineEntry(form, event) {
+            event.preventDefault();
+
+            const weekList = document.querySelector('.week-list');
+            const dayRow = form.closest('.day-row');
+            const errorBox = form.querySelector('.inline-error');
+            const saveBtn = form.querySelector('.inline-btn-save');
+            const type = form.querySelector('input[name="type"]').value;
+            const date = form.querySelector('input[name="date"]').value;
+
+            const payload = {
+                _token: weekList.dataset.csrf,
+                type: type,
+                date: date
+            };
+
+            if (type === 'meal') {
+                payload.mealName = form.querySelector('input[name="mealName"]').value;
+                payload.kcal = form.querySelector('input[name="kcal"]').value;
+                payload.protein = form.querySelector('input[name="protein"]').value;
+                payload.carbs = form.querySelector('input[name="carbs"]').value;
+                payload.fat = form.querySelector('input[name="fat"]').value;
+            } else {
+                payload.weight = form.querySelector('input[name="weight"]').value;
+                payload.waist = form.querySelector('input[name="waist"]').value;
+                payload.thigh = form.querySelector('input[name="thigh"]').value;
+                payload.arm = form.querySelector('input[name="arm"]').value;
+                payload.chest = form.querySelector('input[name="chest"]').value;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = '...';
+            errorBox.hidden = true;
+
+            try {
+                const response = await fetch(weekList.dataset.url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    errorBox.textContent = result.error || 'Błąd zapisu.';
+                    errorBox.hidden = false;
+                    return;
+                }
+
+                const targetContainer = dayRow.querySelector(`.entries-container[data-category="${result.category}"]`);
+                const chip = document.createElement('div');
+                chip.setAttribute('onclick', 'toggleChipActions(this, event)');
+                applyChipData(chip, result);
+
+                targetContainer.appendChild(chip);
+                closeAllDayMenus();
+            } catch (err) {
+                errorBox.textContent = 'Błąd połączenia z serwerem.';
+                errorBox.hidden = false;
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Zapisz';
+            }
+        }
+
+        function startChipInlineEdit(btn) {
+            const chip = btn.closest('.entry-chip');
+            chip.classList.remove('chip-selected');
+            chip.classList.add('chip-editing');
+
+            if (chip.dataset.category === 'meal') {
+                chip.innerHTML = `
+                    <form class="chip-inline-edit-form" onclick="event.stopPropagation()" onsubmit="saveChipInlineEdit(this, event)">
+                        <input type="text" name="mealName" class="chip-edit-input chip-edit-name" value="${escapeHtml(chip.dataset.title || '')}" placeholder="Posiłek" required>
+                        <input type="number" step="any" inputmode="decimal" min="0" name="kcal" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.kcal || '')}" placeholder="Kcal" required>
+                        <input type="number" step="any" inputmode="decimal" min="0" name="protein" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.protein || '')}" placeholder="B (g)">
+                        <input type="number" step="any" inputmode="decimal" min="0" name="carbs" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.carbs || '')}" placeholder="W (g)">
+                        <input type="number" step="any" inputmode="decimal" min="0" name="fat" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.fat || '')}" placeholder="T (g)">
+                        <button type="submit" class="chip-edit-ok" title="Zapisz">&#10003;</button>
+                        <button type="button" class="chip-edit-cancel" title="Anuluj" onclick="cancelChipInlineEdit(this)">&#10005;</button>
+                    </form>
+                `;
+            } else {
+                chip.innerHTML = `
+                    <form class="chip-inline-edit-form" onclick="event.stopPropagation()" onsubmit="saveChipInlineEdit(this, event)">
+                        <input type="number" step="any" inputmode="decimal" min="1" name="weight" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.weight || '')}" placeholder="Waga (kg)" required>
+                        <input type="number" step="any" inputmode="decimal" min="0" name="waist" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.waist || '')}" placeholder="Talia">
+                        <input type="number" step="any" inputmode="decimal" min="0" name="thigh" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.thigh || '')}" placeholder="Udo">
+                        <input type="number" step="any" inputmode="decimal" min="0" name="arm" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.arm || '')}" placeholder="Ramię">
+                        <input type="number" step="any" inputmode="decimal" min="0" name="chest" class="chip-edit-input chip-edit-num" value="${escapeHtml(chip.dataset.chest || '')}" placeholder="Klatka">
+                        <button type="submit" class="chip-edit-ok" title="Zapisz">&#10003;</button>
+                        <button type="button" class="chip-edit-cancel" title="Anuluj" onclick="cancelChipInlineEdit(this)">&#10005;</button>
+                    </form>
+                `;
+            }
+
+            const firstInput = chip.querySelector('input');
+            if (firstInput) firstInput.focus();
+        }
+
+        function cancelChipInlineEdit(btn) {
+            const chip = btn.closest('.entry-chip');
+
+            if (chip.dataset.category === 'meal') {
+                const macros = [];
+                if (chip.dataset.protein) macros.push(`B: ${chip.dataset.protein}g`);
+                if (chip.dataset.carbs) macros.push(`W: ${chip.dataset.carbs}g`);
+                if (chip.dataset.fat) macros.push(`T: ${chip.dataset.fat}g`);
+
+                applyChipData(chip, {
+                    id: chip.dataset.id,
+                    category: 'meal',
+                    title: chip.dataset.title,
+                    kcal: chip.dataset.kcal,
+                    macros: macros.join(' | '),
+                    protein: chip.dataset.protein,
+                    carbs: chip.dataset.carbs,
+                    fat: chip.dataset.fat
+                });
+            } else {
+                const details = [];
+                if (chip.dataset.waist) details.push(`Talia:${chip.dataset.waist}cm`);
+                if (chip.dataset.thigh) details.push(`Udo:${chip.dataset.thigh}cm`);
+                if (chip.dataset.arm) details.push(`Ramię:${chip.dataset.arm}cm`);
+                if (chip.dataset.chest) details.push(`Klatka:${chip.dataset.chest}cm`);
+
+                applyChipData(chip, {
+                    id: chip.dataset.id,
+                    category: 'weight',
+                    value: chip.dataset.weight,
+                    details: details.join(' '),
+                    waist: chip.dataset.waist,
+                    thigh: chip.dataset.thigh,
+                    arm: chip.dataset.arm,
+                    chest: chip.dataset.chest
+                });
+            }
+        }
+
+        async function saveChipInlineEdit(form, event) {
+            event.preventDefault();
+
+            const chip = form.closest('.entry-chip');
+            const weekList = document.querySelector('.week-list');
+            const id = chip.dataset.id;
+            const category = chip.dataset.category;
+
+            const payload = { _token: weekList.dataset.csrf };
+            if (category === 'meal') {
+                payload.mealName = form.querySelector('input[name="mealName"]').value;
+                payload.kcal = form.querySelector('input[name="kcal"]').value;
+                payload.protein = form.querySelector('input[name="protein"]').value;
+                payload.carbs = form.querySelector('input[name="carbs"]').value;
+                payload.fat = form.querySelector('input[name="fat"]').value;
+            } else {
+                payload.weight = form.querySelector('input[name="weight"]').value;
+                payload.waist = form.querySelector('input[name="waist"]').value;
+                payload.thigh = form.querySelector('input[name="thigh"]').value;
+                payload.arm = form.querySelector('input[name="arm"]').value;
+                payload.chest = form.querySelector('input[name="chest"]').value;
+            }
+
+            try {
+                const response = await fetch(`/entry/${id}/edit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (!response.ok) {
+                    alert(result.error || 'Błąd edycji.');
+                    return;
+                }
+
+                applyChipData(chip, result);
+            } catch (err) {
+                alert('Błąd połączenia z serwerem.');
+            }
+        }
+
+        async function deleteChipInline(btn) {
+            const chip = btn.closest('.entry-chip');
+            const weekList = document.querySelector('.week-list');
+            const id = chip.dataset.id;
+
+            try {
+                const response = await fetch(`/entry/${id}/delete`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ _token: weekList.dataset.csrf })
+                });
+
+                if (!response.ok) {
+                    const result = await response.json();
+                    alert(result.error || 'Nie udało się usunąć wpisu.');
+                    return;
+                }
+
+                chip.remove();
+            } catch (err) {
+                alert('Błąd połączenia z serwerem.');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        document.addEventListener('click', () => {
+            closeAllDayMenus();
+            closeAllChipActions();
+        });
+    </script>
 {% endblock %}
