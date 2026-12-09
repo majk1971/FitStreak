@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Moje zmienne - FitStreak{% endblock %}
+
+{% block body %}
+    <section class="variables-page">
+        <div class="variables-header">
+            <h1>Moje zmienne</h1>
+            <a href="{{ path('app_variable_new') }}" class="var-btn var-btn-primary">
+                + Dodaj zmienną
+            </a>
+        </div>
+
+        {% for message in app.flashes('success') %}
+            <div class="auth-success">{{ message }}</div>
+        {% endfor %}
+
+        {% if variables is empty %}
+            <div class="var-empty">
+                <p>Nie masz jeszcze żadnych obserwowanych zmiennych.</p>
+                <a href="{{ path('app_variable_new') }}" class="var-btn var-btn-primary">
+                    Dodaj pierwszą zmienną
+                </a>
+            </div>
+        {% else %}
+            <div class="variable-list">
+                {% for variable in variables %}
+                    <div class="variable-row">
+                        <div class="variable-info">
+                            <strong class="variable-name">{{ variable.name }}</strong>
+                            <div class="variable-meta">
+                                <span>Jednostka: {{ variable.unit ?: 'brak' }}</span>
+                                <span>&bull;</span>
+                                <span>Wpisy: {{ variable.observations|length }}</span>
+                            </div>
+                        </div>
+
+                        <div class="variable-actions">
+                            <a href="{{ path('app_variable_edit', { id: variable.id }) }}"
+                               class="var-btn var-btn-secondary">
+                                Edytuj
+                            </a>
+
+                            <form method="post"
+                                  action="{{ path('app_variable_delete', { id: variable.id }) }}"
+                                  onsubmit="return confirm('Czy na pewno chcesz usunąć zmienną „{{ variable.name|e('js') }}” oraz wszystkie jej obserwacje?');">
+                                <input type="hidden"
+                                       name="_token"
+                                       value="{{ csrf_token('delete_variable_' ~ variable.id) }}">
+                                <button type="submit" class="var-btn var-btn-danger">
+                                    Usuń
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

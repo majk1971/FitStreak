@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Edytuj zmienną - FitStreak{% endblock %}
+
+{% block body %}
+    <section class="auth-card variable-form-card">
+        <h1>Edytuj zmienną</h1>
+        {{ include('variable/_form.html.twig', { button_label: 'Zapisz zmiany' }) }}
+    </section>
+{% endblock %}

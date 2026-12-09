@@ -1,0 +1,13 @@
+{{ form_start(form, { attr: { class: 'variable-form' } }) }}
+    {{ form_row(form.name) }}
+    {{ form_row(form.unit) }}
+
+    <div class="variable-form-actions">
+        <button type="submit" class="var-btn var-btn-primary">
+            {{ button_label|default('Zapisz') }}
+        </button>
+        <a href="{{ path('app_variable_index') }}" class="var-btn var-btn-secondary">
+            Anuluj
+        </a>
+    </div>
+{{ form_end(form) }}

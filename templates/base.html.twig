@@ -21,6 +21,9 @@
 
     <ul>
         <li><a href="{{ path('app_home') }}">Aktualności</a></li>
+        {% if app.user %}
+            <li><a href="{{ path('app_variable_index') }}">Moje zmienne</a></li>
+        {% endif %}
         <li class="logout-item">
             <form method="post" action="{{ path('_logout_main') }}">
                 <input type="hidden"
