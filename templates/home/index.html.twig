@@ -381,16 +381,16 @@
                 });
             } else {
                 const details = [];
-                if (chip.dataset.waist) details.push(`Talia:${chip.dataset.waist}cm`);
-                if (chip.dataset.thigh) details.push(`Udo:${chip.dataset.thigh}cm`);
-                if (chip.dataset.arm) details.push(`Ramię:${chip.dataset.arm}cm`);
-                if (chip.dataset.chest) details.push(`Klatka:${chip.dataset.chest}cm`);
+                if (chip.dataset.waist) details.push(`Talia: ${chip.dataset.waist}cm`);
+                if (chip.dataset.thigh) details.push(`Udo: ${chip.dataset.thigh}cm`);
+                if (chip.dataset.arm) details.push(`Ramię: ${chip.dataset.arm}cm`);
+                if (chip.dataset.chest) details.push(`Klatka: ${chip.dataset.chest}cm`);
 
                 applyChipData(chip, {
                     id: chip.dataset.id,
                     category: 'weight',
                     value: chip.dataset.weight,
-                    details: details.join(' '),
+                    details: details.join(' | '),
                     waist: chip.dataset.waist,
                     thigh: chip.dataset.thigh,
                     arm: chip.dataset.arm,
@@ -422,8 +422,10 @@
                 payload.chest = form.querySelector('input[name="chest"]').value;
             }
 
+            const editUrl = category === 'meal' ? `/meals/${id}/edit` : `/measurements/${id}/edit`;
+
             try {
-                const response = await fetch(`/entry/${id}/edit`, {
+                const response = await fetch(editUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify(payload)
@@ -446,8 +448,10 @@
             const weekList = document.querySelector('.week-list');
             const id = chip.dataset.id;
 
+            const deleteUrl = chip.dataset.category === 'meal' ? `/meals/${id}/delete` : `/measurements/${id}/delete`;
+
             try {
-                const response = await fetch(`/entry/${id}/delete`, {
+                const response = await fetch(deleteUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
                     body: JSON.stringify({ _token: weekList.dataset.csrf })

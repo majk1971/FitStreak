@@ -45,9 +45,23 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\OneToMany(targetEntity: Variable::class, mappedBy: 'user', orphanRemoval: true)]
     private Collection $variables;
 
+    /**
+     * @var Collection<int, Meal>
+     */
+    #[ORM\OneToMany(targetEntity: Meal::class, mappedBy: 'user', orphanRemoval: true)]
+    private Collection $meals;
+
+    /**
+     * @var Collection<int, BodyMeasurement>
+     */
+    #[ORM\OneToMany(targetEntity: BodyMeasurement::class, mappedBy: 'user', orphanRemoval: true)]
+    private Collection $bodyMeasurements;
+
     public function __construct()
     {
         $this->variables = new ArrayCollection();
+        $this->meals = new ArrayCollection();
+        $this->bodyMeasurements = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -149,6 +163,64 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             // set the owning side to null (unless already changed)
             if ($variable->getUser() === $this) {
                 $variable->setUser(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Meal>
+     */
+    public function getMeals(): Collection
+    {
+        return $this->meals;
+    }
+
+    public function addMeal(Meal $meal): static
+    {
+        if (!$this->meals->contains($meal)) {
+            $this->meals->add($meal);
+            $meal->setUser($this);
+        }
+
+        return $this;
+    }
+
+    public function removeMeal(Meal $meal): static
+    {
+        if ($this->meals->removeElement($meal)) {
+            if ($meal->getUser() === $this) {
+                $meal->setUser(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, BodyMeasurement>
+     */
+    public function getBodyMeasurements(): Collection
+    {
+        return $this->bodyMeasurements;
+    }
+
+    public function addBodyMeasurement(BodyMeasurement $bodyMeasurement): static
+    {
+        if (!$this->bodyMeasurements->contains($bodyMeasurement)) {
+            $this->bodyMeasurements->add($bodyMeasurement);
+            $bodyMeasurement->setUser($this);
+        }
+
+        return $this;
+    }
+
+    public function removeBodyMeasurement(BodyMeasurement $bodyMeasurement): static
+    {
+        if ($this->bodyMeasurements->removeElement($bodyMeasurement)) {
+            if ($bodyMeasurement->getUser() === $this) {
+                $bodyMeasurement->setUser(null);
             }
         }
 
