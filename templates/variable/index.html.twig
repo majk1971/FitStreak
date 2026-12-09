@@ -15,6 +15,10 @@
             <div class="auth-success">{{ message }}</div>
         {% endfor %}
 
+        {% for message in app.flashes('error') %}
+            <div class="auth-error">{{ message }}</div>
+        {% endfor %}
+
         {% if variables is empty %}
             <div class="var-empty">
                 <p>Nie masz jeszcze żadnych obserwowanych zmiennych.</p>
@@ -27,7 +31,9 @@
                 {% for variable in variables %}
                     <div class="variable-row">
                         <div class="variable-info">
-                            <strong class="variable-name">{{ variable.name }}</strong>
+                            <a href="{{ path('app_variable_show', { id: variable.id }) }}" class="variable-name">
+                                {{ variable.name }}
+                            </a>
                             <div class="variable-meta">
                                 <span>Jednostka: {{ variable.unit ?: 'brak' }}</span>
                                 <span>&bull;</span>
@@ -36,6 +42,24 @@
                         </div>
 
                         <div class="variable-actions">
+                            <div class="obs-add-box">
+                                <button type="button"
+                                        class="var-btn var-btn-primary"
+                                        aria-controls="observation-popover"
+                                        aria-expanded="false"
+                                        onclick="toggleObservationPopover(this, event)"
+                                        data-url="{{ path('app_variable_observation_new', { id: variable.id }) }}"
+                                        data-name="{{ variable.name }}"
+                                        data-unit="{{ variable.unit }}">
+                                    + Dodaj wpis
+                                </button>
+                            </div>
+
+                            <a href="{{ path('app_variable_show', { id: variable.id }) }}"
+                               class="var-btn var-btn-secondary">
+                                Szczegóły
+                            </a>
+
                             <a href="{{ path('app_variable_edit', { id: variable.id }) }}"
                                class="var-btn var-btn-secondary">
                                 Edytuj
@@ -55,6 +79,8 @@
                     </div>
                 {% endfor %}
             </div>
+
+            {{ include('variable/_observation_popover.html.twig', { form: observationForm, return_route: 'app_variable_index' }) }}
         {% endif %}
     </section>
 {% endblock %}

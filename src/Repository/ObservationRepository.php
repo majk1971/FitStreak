@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Observation;
+use App\Entity\Variable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -14,6 +16,33 @@ class ObservationRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Observation::class);
+    }
+
+    /**
+     * @return Observation[]
+     */
+    public function findByVariableBetweenDates(
+        Variable $variable,
+        ?\DateTimeImmutable $from = null,
+        ?\DateTimeImmutable $to = null,
+    ): array {
+        $qb = $this->createQueryBuilder('o')
+            ->andWhere('o.variable = :variable')
+            ->setParameter('variable', $variable)
+            ->orderBy('o.observedAt', 'DESC')
+            ->addOrderBy('o.id', 'DESC');
+
+        if ($from !== null) {
+            $qb->andWhere('o.observedAt >= :from')
+                ->setParameter('from', $from, Types::DATE_IMMUTABLE);
+        }
+
+        if ($to !== null) {
+            $qb->andWhere('o.observedAt <= :to')
+                ->setParameter('to', $to, Types::DATE_IMMUTABLE);
+        }
+
+        return $qb->getQuery()->getResult();
     }
 
 //    /**

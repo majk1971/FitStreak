@@ -1,0 +1,63 @@
+<div id="observation-popover" class="day-action-menu obs-popover" hidden onclick="event.stopPropagation()">
+    {{ form_start(form, { attr: { class: 'menu-step-form', id: 'observation-form' } }) }}
+        <div class="inline-form-title">Dodaj wpis: <span data-popover-name></span></div>
+
+        {{ form_widget(form.observedAt) }}
+
+        <div class="obs-value-input">
+            {{ form_widget(form.value) }}
+            <span class="obs-unit" data-popover-unit></span>
+        </div>
+
+        <input type="hidden" name="return_route" value="{{ return_route }}">
+
+        <div class="inline-form-actions">
+            <button type="submit" class="inline-btn-save">Zapisz</button>
+        </div>
+    {{ form_end(form) }}
+</div>
+
+<script>
+    function closeObservationPopover() {
+        const popover = document.getElementById('observation-popover');
+        popover.hidden = true;
+        document.querySelectorAll('[aria-controls="observation-popover"]').forEach(button => {
+            button.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function toggleObservationPopover(button, event) {
+        event.stopPropagation();
+        const popover = document.getElementById('observation-popover');
+        const isOpenHere = !popover.hidden && button.getAttribute('aria-expanded') === 'true';
+
+        closeObservationPopover();
+
+        if (isOpenHere) {
+            return;
+        }
+
+        const form = popover.querySelector('form');
+        button.parentElement.appendChild(popover);
+        form.reset();
+        form.action = button.dataset.url;
+        popover.querySelector('[data-popover-name]').textContent = button.dataset.name;
+        popover.querySelector('[data-popover-unit]').textContent = button.dataset.unit;
+
+        popover.classList.remove('obs-popover-left');
+        popover.hidden = false;
+        if (popover.getBoundingClientRect().left < 8) {
+            popover.classList.add('obs-popover-left');
+        }
+
+        button.setAttribute('aria-expanded', 'true');
+        form.querySelector('input[type="number"]').focus();
+    }
+
+    document.addEventListener('click', closeObservationPopover);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            closeObservationPopover();
+        }
+    });
+</script>

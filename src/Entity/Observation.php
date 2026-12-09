@@ -38,7 +38,7 @@ class Observation
         return $this->observedAt;
     }
 
-    public function setObservedAt(\DateTimeImmutable $observedAt): static
+    public function setObservedAt(?\DateTimeImmutable $observedAt): static
     {
         $this->observedAt = $observedAt;
 
@@ -50,7 +50,7 @@ class Observation
         return $this->value;
     }
 
-    public function setValue(float $value): static
+    public function setValue(?float $value): static
     {
         $this->value = $value;
 

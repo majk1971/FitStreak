@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\Observation;
 use App\Entity\User;
 use App\Entity\Variable;
+use App\Form\ObservationType;
 use App\Form\VariableType;
+use App\Repository\ObservationRepository;
 use App\Repository\VariableRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -27,6 +31,39 @@ final class VariableController extends AbstractController
 
         return $this->render('variable/index.html.twig', [
             'variables' => $variableRepository->findBy(['user' => $user], ['name' => 'ASC']),
+            'observationForm' => $this->createObservationForm(),
+        ]);
+    }
+
+    #[Route('/{id}', name: 'app_variable_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(
+        Variable $variable,
+        Request $request,
+        ObservationRepository $observationRepository,
+    ): Response {
+        $this->denyAccessUnlessOwner($variable);
+
+        $from = $this->parseDate($request->query->getString('from'));
+        $to = $this->parseDate($request->query->getString('to'));
+
+        if ($from !== null && $to !== null && $from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        $today = new \DateTimeImmutable('today');
+
+        return $this->render('variable/show.html.twig', [
+            'variable' => $variable,
+            'observations' => $observationRepository->findByVariableBetweenDates($variable, $from, $to),
+            'from' => $from,
+            'to' => $to,
+            'isFiltered' => $from !== null || $to !== null,
+            'presets' => [
+                '7 dni' => $today->modify('-6 days'),
+                '30 dni' => $today->modify('-29 days'),
+                '90 dni' => $today->modify('-89 days'),
+            ],
+            'observationForm' => $this->createObservationForm(),
         ]);
     }
 
@@ -98,6 +135,53 @@ final class VariableController extends AbstractController
         $this->addFlash('success', 'Usunięto zmienną.');
 
         return $this->redirectToRoute('app_variable_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{id}/observations/new', name: 'app_variable_observation_new', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function newObservation(
+        Variable $variable,
+        Request $request,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $this->denyAccessUnlessOwner($variable);
+
+        $observation = new Observation();
+        $form = $this->createForm(ObservationType::class, $observation);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $variable->addObservation($observation);
+            $entityManager->persist($observation);
+            $entityManager->flush();
+
+            $this->addFlash('success', sprintf('Dodano wpis do zmiennej „%s”.', $variable->getName()));
+        } elseif (!$form->isSubmitted()) {
+            $this->addFlash('error', 'Nie przesłano danych wpisu.');
+        } else {
+            foreach ($form->getErrors(true) as $error) {
+                $this->addFlash('error', $error->getMessage());
+            }
+        }
+
+        if ($request->request->getString('return_route') === 'app_variable_show') {
+            return $this->redirectToRoute('app_variable_show', ['id' => $variable->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->redirectToRoute('app_variable_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function createObservationForm(): FormInterface
+    {
+        $observation = (new Observation())->setObservedAt(new \DateTimeImmutable('today'));
+
+        return $this->createForm(ObservationType::class, $observation);
+    }
+
+    private function parseDate(string $value): ?\DateTimeImmutable
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date ?: null;
     }
 
     private function denyAccessUnlessOwner(Variable $variable): void

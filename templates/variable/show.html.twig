@@ -1,0 +1,120 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ variable.name }} - FitStreak{% endblock %}
+
+{% block body %}
+    <section class="variables-page">
+        <a href="{{ path('app_variable_index') }}" class="obs-back-link">&larr; Moje zmienne</a>
+
+        <div class="variables-header">
+            <div>
+                <h1>{{ variable.name }}</h1>
+                <div class="variable-meta">
+                    <span>Jednostka: {{ variable.unit ?: 'brak' }}</span>
+                    <span>&bull;</span>
+                    <span>Wszystkie wpisy: {{ variable.observations|length }}</span>
+                </div>
+            </div>
+
+            <div class="variable-actions">
+                <div class="obs-add-box">
+                    <button type="button"
+                            class="var-btn var-btn-primary"
+                            aria-controls="observation-popover"
+                            aria-expanded="false"
+                            onclick="toggleObservationPopover(this, event)"
+                            data-url="{{ path('app_variable_observation_new', { id: variable.id }) }}"
+                            data-name="{{ variable.name }}"
+                            data-unit="{{ variable.unit }}">
+                        + Dodaj wpis
+                    </button>
+                </div>
+                <a href="{{ path('app_variable_edit', { id: variable.id }) }}" class="var-btn var-btn-secondary">
+                    Edytuj zmienną
+                </a>
+            </div>
+        </div>
+
+        {% for message in app.flashes('success') %}
+            <div class="auth-success">{{ message }}</div>
+        {% endfor %}
+
+        {% for message in app.flashes('error') %}
+            <div class="auth-error">{{ message }}</div>
+        {% endfor %}
+
+        <form method="get" action="{{ path('app_variable_show', { id: variable.id }) }}" class="obs-filter">
+            <div class="obs-filter-fields">
+                <label>
+                    Od
+                    <input type="date" name="from" value="{{ from ? from|date('Y-m-d') : '' }}">
+                </label>
+                <label>
+                    Do
+                    <input type="date" name="to" value="{{ to ? to|date('Y-m-d') : '' }}">
+                </label>
+                <button type="submit" class="var-btn var-btn-primary">Filtruj</button>
+                {% if isFiltered %}
+                    <a href="{{ path('app_variable_show', { id: variable.id }) }}" class="var-btn var-btn-secondary">
+                        Wyczyść
+                    </a>
+                {% endif %}
+            </div>
+
+            <div class="obs-presets">
+                <span>Szybki wybór:</span>
+                {% for label, presetFrom in presets %}
+                    {% set isActive = from and to is null and from|date('Y-m-d') == presetFrom|date('Y-m-d') %}
+                    <a href="{{ path('app_variable_show', { id: variable.id, from: presetFrom|date('Y-m-d') }) }}"
+                       class="obs-preset{{ isActive ? ' is-active' : '' }}">
+                        Ostatnie {{ label }}
+                    </a>
+                {% endfor %}
+            </div>
+        </form>
+
+        <p class="obs-summary">
+            {% if isFiltered %}
+                Wpisy
+                {%- if from %} od <strong>{{ from|date('d.m.Y') }}</strong>{% endif -%}
+                {%- if to %} do <strong>{{ to|date('d.m.Y') }}</strong>{% endif -%}
+                :
+            {% else %}
+                Wszystkie wpisy:
+            {% endif %}
+            <strong>{{ observations|length }}</strong>
+        </p>
+
+        {% if observations is empty %}
+            <div class="var-empty">
+                {% if isFiltered %}
+                    <p>Brak wpisów w wybranym zakresie dat.</p>
+                    <a href="{{ path('app_variable_show', { id: variable.id }) }}" class="var-btn var-btn-secondary">
+                        Pokaż wszystkie wpisy
+                    </a>
+                {% else %}
+                    <p>Ta zmienna nie ma jeszcze żadnych wpisów.</p>
+                {% endif %}
+            </div>
+        {% else %}
+            <table class="obs-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Data</th>
+                        <th scope="col">Wartość</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for observation in observations %}
+                        <tr>
+                            <td>{{ observation.observedAt|date('d.m.Y') }}</td>
+                            <td>{{ observation.value }} {{ variable.unit }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
+        {{ include('variable/_observation_popover.html.twig', { form: observationForm, return_route: 'app_variable_show' }) }}
+    </section>
+{% endblock %}
