@@ -170,7 +170,68 @@ final class VariableController extends AbstractController
         return $this->redirectToRoute('app_variable_index', [], Response::HTTP_SEE_OTHER);
     }
 
-    private function createObservationForm(): FormInterface
+    #[Route('/observations/{id}/edit', name: 'app_variable_observation_edit', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function editObservation(
+        Observation $observation,
+        Request $request,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $variable = $observation->getVariable();
+        $this->denyAccessUnlessOwner($variable);
+
+        if (!$this->isCsrfTokenValid('edit_observation_' . $observation->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Nieprawidłowy token CSRF.');
+        }
+
+        $date = $this->parseDate($request->request->getString('observedAt'));
+        $value = $request->request->getString('value');
+
+        if ($date === null || !is_numeric($value)) {
+            $this->addFlash('error', 'Podaj poprawną datę i wartość wpisu.');
+        } else {
+            $observation
+                ->setObservedAt($date)
+                ->setValue((float) $value);
+            $entityManager->flush();
+
+            $this->addFlash('success', 'Zapisano zmiany we wpisie.');
+        }
+
+        return $this->redirectToVariableShow($variable, $request);
+    }
+
+    #[Route('/observations/{id}/delete', name: 'app_variable_observation_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function deleteObservation(
+        Observation $observation,
+        Request $request,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $variable = $observation->getVariable();
+        $this->denyAccessUnlessOwner($variable);
+
+        if (!$this->isCsrfTokenValid('delete_observation_' . $observation->getId(), $request->request->getString('_token'))) {
+            throw $this->createAccessDeniedException('Nieprawidłowy token CSRF.');
+        }
+
+        $variable->removeObservation($observation);
+        $entityManager->remove($observation);
+        $entityManager->flush();
+
+        $this->addFlash('success', 'Usunięto wpis.');
+
+        return $this->redirectToVariableShow($variable, $request);
+    }
+
+    private function redirectToVariableShow(Variable $variable, Request $request): Response
+    {
+        return $this->redirectToRoute('app_variable_show', array_filter([
+            'id' => $variable->getId(),
+            'from' => $request->request->getString('from'),
+            'to' => $request->request->getString('to'),
+        ]), Response::HTTP_SEE_OTHER);
+    }
+
+        private function createObservationForm(): FormInterface
     {
         $observation = (new Observation())->setObservedAt(new \DateTimeImmutable('today'));
 

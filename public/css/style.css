@@ -939,9 +939,48 @@ a.variable-name:hover {
     border-bottom: none;
 }
 
-.obs-table td:last-child,
-.obs-table th:last-child {
+.obs-table .obs-col-value {
     text-align: right;
+}
+
+.obs-table .obs-col-actions {
+    width: 1%;
+    white-space: nowrap;
+    padding-left: 0;
+}
+
+.obs-row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.35rem;
+}
+
+.obs-row-actions form {
+    margin: 0;
+}
+
+.obs-table .obs-edit {
+    display: none;
+}
+
+.obs-table tr.obs-editing .obs-view {
+    display: none;
+}
+
+.obs-table tr.obs-editing input.obs-edit {
+    display: inline-block;
+}
+
+.obs-table tr.obs-editing form.obs-edit {
+    display: flex;
+}
+
+.obs-table input[type="date"].chip-edit-input {
+    color-scheme: dark;
+}
+
+.obs-table tr.obs-editing td {
+    background-color: rgba(255, 90, 31, 0.06);
 }
 
 .obs-add-box {

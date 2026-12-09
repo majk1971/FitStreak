@@ -101,18 +101,95 @@
                 <thead>
                     <tr>
                         <th scope="col">Data</th>
-                        <th scope="col">Wartość</th>
+                        <th scope="col" class="obs-col-value">Wartość</th>
+                        <th scope="col" class="obs-col-actions"></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for observation in observations %}
+                        {% set editFormId = 'edit-observation-' ~ observation.id %}
                         <tr>
-                            <td>{{ observation.observedAt|date('d.m.Y') }}</td>
-                            <td>{{ observation.value }} {{ variable.unit }}</td>
+                            <td>
+                                <span class="obs-view">{{ observation.observedAt|date('d.m.Y') }}</span>
+                                <input type="date"
+                                       name="observedAt"
+                                       value="{{ observation.observedAt|date('Y-m-d') }}"
+                                       class="chip-edit-input obs-edit"
+                                       form="{{ editFormId }}"
+                                       aria-label="Data"
+                                       required>
+                            </td>
+                            <td class="obs-col-value">
+                                <span class="obs-view">{{ observation.value }} {{ variable.unit }}</span>
+                                <input type="number"
+                                       step="any"
+                                       inputmode="decimal"
+                                       name="value"
+                                       value="{{ observation.value }}"
+                                       class="chip-edit-input chip-edit-num obs-edit"
+                                       form="{{ editFormId }}"
+                                       aria-label="Wartość"
+                                       required>
+                            </td>
+                            <td class="obs-col-actions">
+                                <div class="obs-row-actions obs-view">
+                                    <button type="button"
+                                            class="chip-act-btn chip-act-edit"
+                                            title="Edytuj"
+                                            onclick="startObservationEdit(this)">&#9998;</button>
+
+                                    <form method="post"
+                                          action="{{ path('app_variable_observation_delete', { id: observation.id }) }}"
+                                          onsubmit="return confirm('Czy na pewno chcesz usunąć wpis z dnia {{ observation.observedAt|date('d.m.Y') }}?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete_observation_' ~ observation.id) }}">
+                                        <input type="hidden" name="from" value="{{ from ? from|date('Y-m-d') : '' }}">
+                                        <input type="hidden" name="to" value="{{ to ? to|date('Y-m-d') : '' }}">
+                                        <button type="submit" class="chip-act-btn chip-act-del" title="Usuń">&#10005;</button>
+                                    </form>
+                                </div>
+
+                                <form id="{{ editFormId }}"
+                                      method="post"
+                                      action="{{ path('app_variable_observation_edit', { id: observation.id }) }}"
+                                      class="obs-row-actions obs-edit">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('edit_observation_' ~ observation.id) }}">
+                                    <input type="hidden" name="from" value="{{ from ? from|date('Y-m-d') : '' }}">
+                                    <input type="hidden" name="to" value="{{ to ? to|date('Y-m-d') : '' }}">
+                                    <button type="submit" class="chip-edit-ok" title="Zapisz">&#10003;</button>
+                                    <button type="button" class="chip-edit-cancel" title="Anuluj" onclick="cancelObservationEdit(this)">&#10005;</button>
+                                </form>
+                            </td>
                         </tr>
                     {% endfor %}
                 </tbody>
             </table>
+
+            <script>
+                function resetObservationRow(row) {
+                    row.classList.remove('obs-editing');
+                    row.querySelectorAll('input.obs-edit').forEach(input => {
+                        input.value = input.defaultValue;
+                    });
+                }
+
+                function startObservationEdit(button) {
+                    document.querySelectorAll('.obs-table tr.obs-editing').forEach(resetObservationRow);
+
+                    const row = button.closest('tr');
+                    row.classList.add('obs-editing');
+                    row.querySelector('input[name="value"]').focus();
+                }
+
+                function cancelObservationEdit(button) {
+                    resetObservationRow(button.closest('tr'));
+                }
+
+                document.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        document.querySelectorAll('.obs-table tr.obs-editing').forEach(resetObservationRow);
+                    }
+                });
+            </script>
         {% endif %}
 
         {{ include('variable/_observation_popover.html.twig', { form: observationForm, return_route: 'app_variable_show' }) }}
