@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rejestracja - FitStreak{% endblock %}
+
+{% block body %}
+    <div class="auth-container">
+        <div class="auth-card">
+            <h1>Utwórz konto</h1>
+            <p class="auth-subtitle">
+                Rozpocznij swoją przygodę z FitStreak.
+            </p>
+
+            {{ form_start(form) }}
+
+            {{ form_errors(form) }}
+
+            {{ form_row(form.email) }}
+
+            {{ form_errors(form.plainPassword) }}
+
+            {{ form_row(form.plainPassword.first) }}
+
+            {{ form_row(form.plainPassword.second) }}
+
+            <button class="auth-button" type="submit">
+                Zarejestruj się
+            </button>
+
+            {{ form_end(form) }}
+
+            <div class="auth-bottom">
+                Masz już konto?
+                <a href="{{ path('app_login') }}">
+                    Zaloguj się
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}

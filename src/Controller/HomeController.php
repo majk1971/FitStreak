@@ -23,6 +23,11 @@ final class HomeController extends AbstractController
         VariableRepository $variableRepository,
         ObservationRepository $observationRepository
     ): Response {
+
+        if (!$this->getUser()) {
+            return $this->redirectToRoute('app_login');
+        }
+
         $today = new \DateTimeImmutable('today');
         $dayOfWeek = (int) $today->format('N');
         $monday = $today->modify('-' . ($dayOfWeek - 1) . ' days');

@@ -21,6 +21,17 @@
 
     <ul>
         <li><a href="{{ path('app_home') }}">Aktualności</a></li>
+        <li class="logout-item">
+            <form method="post" action="{{ path('_logout_main') }}">
+                <input type="hidden"
+                       name="_csrf_token"
+                       value="{{ csrf_token('fitstreak_logout') }}">
+
+                <button class="logout-button" type="submit">
+                    Wyloguj się
+                </button>
+            </form>
+        </li>
     </ul>
 </nav>
 

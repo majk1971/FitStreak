@@ -20,7 +20,7 @@ class CookieController extends AbstractController
         $choice = $request->request->getString('choice');
         $route = $request->request->getString('return_route');
 
-        if (!in_array($route, ['app_home', 'app_privacy'], true)) {
+        if (!in_array($route, ['app_home', 'app_privacy', 'app_login', 'app_register'], true)) {
             $route = 'app_home';
         }
 

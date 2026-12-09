@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Logowanie - FitStreak{% endblock %}
+
+{% block body %}
+    <div class="auth-container">
+        <div class="auth-card">
+            <h1>Zaloguj się</h1>
+            <p class="auth-subtitle">Witaj w FitStreak!</p>
+
+            {% for message in app.flashes('success') %}
+                <div class="auth-success">
+                    {{ message }}
+                </div>
+            {% endfor %}
+
+            {% if error %}
+                <div class="auth-error">
+                    Nieprawidłowy adres e-mail lub hasło.
+                </div>
+            {% endif %}
+
+            <form action="{{ path('app_login') }}" method="post">
+                <label for="username">Adres e-mail</label>
+                <input type="email"
+                       id="username"
+                       name="_username"
+                       value="{{ last_username }}"
+                       autocomplete="username"
+                       required autofocus>
+
+                <label for="password">Hasło</label>
+                <input type="password"
+                       id="password"
+                       name="_password"
+                       autocomplete="current-password"
+                       required>
+
+                <input type="hidden"
+                       name="_csrf_token"
+                       value="{{ csrf_token('fitstreak_login') }}">
+
+                <button class="auth-button" type="submit">
+                    Zaloguj się
+                </button>
+            </form>
+
+            <div class="auth-bottom">
+                Nie masz jeszcze konta?
+                <a href="{{ path('app_register') }}">
+                    Zarejestruj się
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
