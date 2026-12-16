@@ -73,17 +73,160 @@
             </div>
         </form>
 
-        <p class="obs-summary">
-            {% if isFiltered %}
-                Wpisy
-                {%- if from %} od <strong>{{ from|date('d.m.Y') }}</strong>{% endif -%}
-                {%- if to %} do <strong>{{ to|date('d.m.Y') }}</strong>{% endif -%}
-                :
-            {% else %}
-                Wszystkie wpisy:
+        <div class="obs-summary-row">
+            <p class="obs-summary">
+                {% if isFiltered %}
+                    Wpisy
+                    {%- if from %} od <strong>{{ from|date('d.m.Y') }}</strong>{% endif -%}
+                    {%- if to %} do <strong>{{ to|date('d.m.Y') }}</strong>{% endif -%}
+                    :
+                {% else %}
+                    Wszystkie wpisy:
+                {% endif %}
+                <strong>{{ observations|length }}</strong>
+            </p>
+
+            {% if shift %}
+                <div class="obs-shift">
+                    <a href="{{ path('app_variable_show', { id: variable.id, from: shift.previous.from|date('Y-m-d'), to: shift.previous.to|date('Y-m-d') }) }}"
+                       class="obs-preset">
+                        &larr; Wcześniej
+                    </a>
+                    <span>{{ shift.days }} {{ shift.days == 1 ? 'dzień' : 'dni' }}</span>
+                    {% if shift.next %}
+                        <a href="{{ path('app_variable_show', { id: variable.id, from: shift.next.from|date('Y-m-d'), to: shift.next.to|date('Y-m-d') }) }}"
+                           class="obs-preset">
+                            Później &rarr;
+                        </a>
+                    {% endif %}
+                </div>
             {% endif %}
-            <strong>{{ observations|length }}</strong>
-        </p>
+        </div>
+
+        {% if observations is not empty %}
+            <div class="obs-chart-card">
+                <canvas id="observation-chart"
+                        role="img"
+                        aria-label="Wykres wartości zmiennej {{ variable.name }} w czasie"
+                        data-points="{{ chartPoints|json_encode }}"
+                        data-unit="{{ variable.unit }}"
+                        data-name="{{ variable.name }}"
+                        data-min="{{ chartRange.from }}"
+                        data-max="{{ chartRange.to }}"></canvas>
+            </div>
+
+            <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"></script>
+            <script>
+                function toTimestamp(date) {
+                    return new Date(date + 'T00:00:00').getTime();
+                }
+
+                function formatChartDate(timestamp, withYear) {
+                    const options = withYear
+                        ? { day: '2-digit', month: '2-digit', year: 'numeric' }
+                        : { day: '2-digit', month: '2-digit' };
+
+                    return new Date(timestamp).toLocaleDateString('pl-PL', options);
+                }
+
+                function renderObservationChart(canvas) {
+                    const dayMs = 24 * 60 * 60 * 1000;
+                    const unit = canvas.dataset.unit;
+                    const points = JSON.parse(canvas.dataset.points).map(point => ({
+                        x: toTimestamp(point.x),
+                        y: point.y,
+                    }));
+
+                    let min = canvas.dataset.min ? toTimestamp(canvas.dataset.min) : points[0].x;
+                    let max = canvas.dataset.max ? toTimestamp(canvas.dataset.max) : points[points.length - 1].x;
+                    if (min === max) {
+                        min -= dayMs;
+                        max += dayMs;
+                    }
+
+                    const spanDays = Math.round((max - min) / dayMs);
+                    const showYear = new Date(min).getFullYear() !== new Date(max).getFullYear();
+                    const gridColor = 'rgba(71, 85, 105, 0.45)';
+                    const textColor = '#94A3B8';
+
+                    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+
+                    new Chart(canvas, {
+                        type: 'line',
+                        data: {
+                            datasets: [{
+                                label: canvas.dataset.name,
+                                data: points,
+                                borderColor: '#ff5a1f',
+                                backgroundColor: 'rgba(255, 90, 31, 0.15)',
+                                pointBackgroundColor: '#ff7a29',
+                                pointBorderColor: '#ff7a29',
+                                pointRadius: points.length > 40 ? 2 : 4,
+                                pointHoverRadius: 6,
+                                borderWidth: 2,
+                                tension: 0.25,
+                                fill: true,
+                                clip: 8,
+                            }],
+                        },
+                        options: {
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'nearest',
+                                intersect: false,
+                            },
+                            plugins: {
+                                legend: {
+                                    display: false,
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        title: items => formatChartDate(items[0].parsed.x, true),
+                                        label: item => `${item.parsed.y} ${unit}`.trim(),
+                                    },
+                                },
+                            },
+                            scales: {
+                                x: {
+                                    type: 'linear',
+                                    min,
+                                    max,
+                                    ticks: {
+                                        stepSize: Math.max(1, Math.ceil(spanDays / 7)) * dayMs,
+                                        includeBounds: false,
+                                        color: textColor,
+                                        callback: value => formatChartDate(value, showYear),
+                                    },
+                                    grid: {
+                                        color: gridColor,
+                                    },
+                                },
+                                y: {
+                                    title: {
+                                        display: unit !== '',
+                                        text: unit,
+                                        color: textColor,
+                                    },
+                                    ticks: {
+                                        color: textColor,
+                                    },
+                                    grid: {
+                                        color: gridColor,
+                                    },
+                                },
+                            },
+                        },
+                    });
+                }
+
+                const observationChart = document.getElementById('observation-chart');
+                if (observationChart && window.Chart) {
+                    renderObservationChart(observationChart);
+                } else if (observationChart) {
+                    observationChart.closest('.obs-chart-card').hidden = true;
+                }
+            </script>
+        {% endif %}
 
         {% if observations is empty %}
             <div class="var-empty">

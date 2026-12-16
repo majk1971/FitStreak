@@ -51,13 +51,27 @@ final class VariableController extends AbstractController
         }
 
         $today = new \DateTimeImmutable('today');
+        $observations = $observationRepository->findByVariableBetweenDates($variable, $from, $to);
+        $chartEnd = $to ?? ($from !== null ? $today : null);
 
         return $this->render('variable/show.html.twig', [
             'variable' => $variable,
-            'observations' => $observationRepository->findByVariableBetweenDates($variable, $from, $to),
+            'observations' => $observations,
             'from' => $from,
             'to' => $to,
             'isFiltered' => $from !== null || $to !== null,
+            'chartPoints' => array_map(
+                static fn (Observation $observation): array => [
+                    'x' => $observation->getObservedAt()->format('Y-m-d'),
+                    'y' => $observation->getValue(),
+                ],
+                array_reverse($observations),
+            ),
+            'chartRange' => [
+                'from' => $from?->format('Y-m-d'),
+                'to' => $chartEnd?->format('Y-m-d'),
+            ],
+            'shift' => $this->createShiftLinks($from, $to, $today),
             'presets' => [
                 '7 dni' => $today->modify('-6 days'),
                 '30 dni' => $today->modify('-29 days'),
@@ -229,6 +243,28 @@ final class VariableController extends AbstractController
             'from' => $request->request->getString('from'),
             'to' => $request->request->getString('to'),
         ]), Response::HTTP_SEE_OTHER);
+    }
+
+        private function createShiftLinks(?\DateTimeImmutable $from, ?\DateTimeImmutable $to, \DateTimeImmutable $today): ?array
+    {
+        if ($from === null) {
+            return null;
+        }
+
+        $end = $to ?? $today;
+        $days = $from->diff($end)->days + 1;
+
+        return [
+            'days' => $days,
+            'previous' => [
+                'from' => $from->modify("-{$days} days"),
+                'to' => $from->modify('-1 day'),
+            ],
+            'next' => $end < $today ? [
+                'from' => $end->modify('+1 day'),
+                'to' => $end->modify("+{$days} days"),
+            ] : null,
+        ];
     }
 
         private function createObservationForm(): FormInterface

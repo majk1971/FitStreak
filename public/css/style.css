@@ -911,6 +911,37 @@ a.variable-name:hover {
     color: #CBD5E1;
 }
 
+.obs-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.obs-shift {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #94A3B8;
+}
+
+.obs-chart-card {
+    position: relative;
+    height: 260px;
+    padding: 1rem;
+    background-color: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 8px;
+}
+
+@media (min-width: 768px) {
+    .obs-chart-card {
+        height: 320px;
+    }
+}
+
 .obs-table {
     width: 100%;
     border-collapse: collapse;
