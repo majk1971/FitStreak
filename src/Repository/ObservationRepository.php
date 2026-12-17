@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Observation;
+use App\Entity\User;
 use App\Entity\Variable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -43,6 +44,27 @@ class ObservationRepository extends ServiceEntityRepository
         }
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function findDistinctActivityDatesByUser(User $user): array
+    {
+        $rows = $this->createQueryBuilder('o')
+            ->select('DISTINCT o.observedAt AS activityDate')
+            ->join('o.variable', 'v')
+            ->andWhere('v.user = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_values(array_map(
+            static fn (array $row): string => $row['activityDate'] instanceof \DateTimeInterface
+                ? $row['activityDate']->format('Y-m-d')
+                : substr((string) $row['activityDate'], 0, 10),
+            $rows,
+        ));
     }
 
 //    /**

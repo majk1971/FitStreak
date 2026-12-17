@@ -315,6 +315,7 @@
                 applyChipData(chip, result);
 
                 targetContainer.appendChild(chip);
+                updateStreakBadge(result.streak);
                 closeAllDayMenus();
             } catch (err) {
                 errorBox.textContent = 'Błąd połączenia z serwerem.';
@@ -457,16 +458,35 @@
                     body: JSON.stringify({ _token: weekList.dataset.csrf })
                 });
 
+                const result = await response.json();
                 if (!response.ok) {
-                    const result = await response.json();
                     alert(result.error || 'Nie udało się usunąć wpisu.');
                     return;
                 }
 
                 chip.remove();
+                updateStreakBadge(result.streak);
             } catch (err) {
                 alert('Błąd połączenia z serwerem.');
             }
+        }
+
+        function updateStreakBadge(streak) {
+            const badge = document.getElementById('streak-badge');
+            if (!badge || !streak) {
+                return;
+            }
+
+            const labelEl = badge.querySelector('[data-streak-label]');
+            if (labelEl) {
+                labelEl.textContent = streak.label;
+            }
+
+            badge.classList.toggle('is-active', streak.days > 0);
+            badge.classList.toggle('is-today', Boolean(streak.activeToday));
+            badge.title = streak.activeToday
+                ? 'Dzisiejsza aktywność zaliczona'
+                : (streak.days > 0 ? 'Dodaj wpis dzisiaj, aby przedłużyć streak' : 'Dodaj wpis, aby rozpocząć streak');
         }
 
         function escapeHtml(str) {

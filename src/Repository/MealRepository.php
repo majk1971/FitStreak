@@ -35,4 +35,24 @@ class MealRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * @return list<string>
+     */
+    public function findDistinctActivityDatesByUser(User $user): array
+    {
+        $rows = $this->createQueryBuilder('m')
+            ->select('DISTINCT m.eatenAt AS activityDate')
+            ->andWhere('m.user = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_values(array_map(
+            static fn (array $row): string => $row['activityDate'] instanceof \DateTimeInterface
+                ? $row['activityDate']->format('Y-m-d')
+                : substr((string) $row['activityDate'], 0, 10),
+            $rows,
+        ));
+    }
 }

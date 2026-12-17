@@ -9,6 +9,7 @@ use App\Entity\Meal;
 use App\Entity\User;
 use App\Repository\BodyMeasurementRepository;
 use App\Repository\MealRepository;
+use App\Service\StreakCalculator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -93,6 +94,7 @@ final class HomeController extends AbstractController
     public function quickEntry(
         Request $request,
         EntityManagerInterface $entityManager,
+        StreakCalculator $streakCalculator,
     ): JsonResponse {
         $data = $this->decodeAndAuthorize($request);
         if ($data instanceof JsonResponse) {
@@ -122,7 +124,9 @@ final class HomeController extends AbstractController
             $entityManager->persist($measurement);
             $entityManager->flush();
 
-            return $this->json($this->serializeMeasurement($measurement));
+            return $this->json($this->serializeMeasurement($measurement) + [
+                'streak' => $this->serializeStreak($streakCalculator, $user),
+            ]);
         }
 
         $meal = (new Meal())
@@ -137,7 +141,9 @@ final class HomeController extends AbstractController
         $entityManager->persist($meal);
         $entityManager->flush();
 
-        return $this->json($this->serializeMeal($meal));
+        return $this->json($this->serializeMeal($meal) + [
+            'streak' => $this->serializeStreak($streakCalculator, $user),
+        ]);
     }
 
     #[Route('/meals/{id}/edit', name: 'app_home_meal_edit', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -166,16 +172,23 @@ final class HomeController extends AbstractController
         Meal $meal,
         Request $request,
         EntityManagerInterface $entityManager,
+        StreakCalculator $streakCalculator,
     ): JsonResponse {
         $data = $this->decodeAndAuthorize($request, $meal->getUser(), true);
         if ($data instanceof JsonResponse) {
             return $data;
         }
 
+        /** @var User $user */
+        $user = $this->getUser();
+
         $entityManager->remove($meal);
         $entityManager->flush();
 
-        return $this->json(['deleted' => true]);
+        return $this->json([
+            'deleted' => true,
+            'streak' => $this->serializeStreak($streakCalculator, $user),
+        ]);
     }
 
     #[Route('/measurements/{id}/edit', name: 'app_home_measurement_edit', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -204,16 +217,23 @@ final class HomeController extends AbstractController
         BodyMeasurement $measurement,
         Request $request,
         EntityManagerInterface $entityManager,
+        StreakCalculator $streakCalculator,
     ): JsonResponse {
         $data = $this->decodeAndAuthorize($request, $measurement->getUser(), true);
         if ($data instanceof JsonResponse) {
             return $data;
         }
 
+        /** @var User $user */
+        $user = $this->getUser();
+
         $entityManager->remove($measurement);
         $entityManager->flush();
 
-        return $this->json(['deleted' => true]);
+        return $this->json([
+            'deleted' => true,
+            'streak' => $this->serializeStreak($streakCalculator, $user),
+        ]);
     }
 
     /**
@@ -342,6 +362,20 @@ final class HomeController extends AbstractController
             'thigh' => $measurement->getThigh() ?? '',
             'arm' => $measurement->getArm() ?? '',
             'chest' => $measurement->getChest() ?? '',
+        ];
+    }
+
+    /**
+     * @return array{days: int, activeToday: bool, label: string}
+     */
+    private function serializeStreak(StreakCalculator $streakCalculator, User $user): array
+    {
+        $streak = $streakCalculator->calculate($user);
+
+        return [
+            'days' => $streak->days,
+            'activeToday' => $streak->activeToday,
+            'label' => $streak->label(),
         ];
     }
 }
